@@ -23,6 +23,12 @@
       </div>
     </div>
 
+    <!-- Add the StatsPanel component -->
+    <StatsPanel 
+      v-if="statisticsData"
+      :stats-data="statisticsData"
+    />
+
     <div class="content-wrapper">
       <div ref="mapContainer" class="map-container"></div>
       <ElevationChart 
@@ -49,6 +55,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import axios from 'axios';
 import ElevationChart from '@/components/ElevationChart.vue';
+import StatsPanel from '@/components/StatsPanel.vue';
+
 
 // --- State Management Refs ---
 const mapContainer = ref(null);
@@ -59,6 +67,7 @@ const map = ref(null);
 const trackFeatureGroup = ref(null);
 const elevationData = ref([]);
 const rawResponse = ref(null); // To store raw data for debugging
+const statisticsData = ref(null);
 
 const API_URL = 'http://127.0.0.1:8000/api/process-gpx/';
 
@@ -74,6 +83,8 @@ const handleFileUpload = async (event) => {
   uploadError.value = null;
   elevationData.value = [];
   rawResponse.value = null;
+  statisticsData.value = null;
+
   if (trackFeatureGroup.value) {
     trackFeatureGroup.value.remove();
   }
@@ -96,6 +107,7 @@ const handleFileUpload = async (event) => {
     
     drawTrack(geojsonData);
     
+    statisticsData.value = properties.statistics || null;
     elevationData.value = properties.elevation_profile || [];
 
   } catch (error) {
