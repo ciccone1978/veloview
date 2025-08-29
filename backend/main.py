@@ -1,5 +1,8 @@
-from fastapi import FastAPI, File, UploadFile
-from fastapi.middleware.cors import CORSMiddleware # Import the middleware
+from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from analyzer import analyze_gpx_data
+
 
 app = FastAPI()
 
@@ -30,23 +33,30 @@ async def read_root():
 
 
 # --- GPX File Upload Endpoint ---
-# We use @app.post() because the frontend will be SENDING data.
-# The URL is "/api/process-gpx/"
 @app.post("/api/process-gpx/")
 async def process_gpx(file: UploadFile = File(...)):
     """
-    Receives a GPX file from the frontend.
-
-    For now, it just confirms receipt and returns the filename.
-
-    - 'file: UploadFile': This tells FastAPI to expect a file upload.
-    - '= File(...)': This makes the file a required parameter.
+    Receives a GPX file, processes it using the analyzer, 
+    and returns the full analysis results.
     """
     
-    # In this step, we just return a success message.
-    # The filename is available in 'file.filename'.
-    return {
-        "message": "File received successfully!",
-        "filename": file.filename,
-        "content_type": file.content_type,
-    }
+    if not file.filename.endswith('.gpx'):
+        # Use HTTPException to send back a proper error response
+        raise HTTPException(status_code=400, detail="Invalid file type. Please upload a .gpx file.")
+    
+    try:
+        # Read the file contents into memory
+        gpx_file_contents = await file.read()
+        
+        # Call the main analysis function
+        analysis_results = analyze_gpx_data(gpx_file_contents)
+        
+        # Return the full dictionary of results
+        return analysis_results
+    
+    except ValueError as e:
+        # Handle specific known errors (e.g., bad GPX format)
+        raise HTTPException(status_code=422, detail=f"Error processing GPX file: {e}")
+    except Exception as e:
+        # Handle any other unexpected errors
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")

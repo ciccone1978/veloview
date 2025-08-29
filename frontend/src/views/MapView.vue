@@ -3,7 +3,7 @@
     
     <div class="controls">
       <h2>Upload GPX File</h2>
-      <p>Select a GPX file from your computer to begin the analysis.</p>
+      <p>Select a GPX file from your computer to see the track on the map.</p>
       
       <div class="file-input-wrapper">
         <label for="gpx-file">GPX File:</label>
@@ -16,13 +16,12 @@
         />
       </div>
 
-      <!-- NEW: Display loading and response messages -->
       <div v-if="isLoading" class="status-message loading">
         Processing file, please wait...
       </div>
-      <div v-if="uploadResponse" class="status-message response">
-        <p><strong>Backend Response:</strong></p>
-        <pre>{{ uploadResponse }}</pre>
+      <!-- We can hide the raw response now, or keep it for debugging -->
+      <div v-if="uploadResponse && uploadResponse.error" class="status-message error">
+         <p><strong>Error:</strong> {{ uploadResponse.message }}</p>
       </div>
     </div>
 
@@ -34,64 +33,86 @@
 import { onMounted, ref } from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import axios from 'axios'; // <-- Import axios
+import axios from 'axios';
 
 // --- State Management Refs ---
 const mapContainer = ref(null);
-const isLoading = ref(false); // To track if a file is currently being processed
-const uploadResponse = ref(null); // To store the response from the backend
+const isLoading = ref(false);
+const uploadResponse = ref(null); // Will store the full response for debugging
 
-// --- Backend API URL ---
-// It's good practice to define this in one place.
+// NEW: Refs to store the map instance and the track layer
+const map = ref(null);
+const trackLayer = ref(null);
+
 const API_URL = 'http://127.0.0.1:8000/api/process-gpx/';
 
-
-// --- UPDATED: File Upload Handler ---
 const handleFileUpload = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
-  // Reset previous state
   isLoading.value = true;
   uploadResponse.value = null;
 
-  // Create a FormData object to send the file
+  // NEW: If a track already exists on the map, remove it before uploading a new one
+  if (trackLayer.value) {
+    trackLayer.value.remove();
+  }
+
   const formData = new FormData();
-  formData.append('file', file); // The key 'file' must match the backend parameter name
+  formData.append('file', file);
 
   try {
-    // Use axios to send a POST request
-    const response = await axios.post(API_URL, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    });
-
-    // Store the successful response data
-    uploadResponse.value = response.data;
-    console.log("Success:", response.data);
+    const response = await axios.post(API_URL, formData);
+    uploadResponse.value = response.data; // Store for debugging
+    
+    // --- NEW: Call the function to draw the track ---
+    drawTrack(response.data.track_points);
 
   } catch (error) {
-    // Store the error message
     uploadResponse.value = {
-      error: "An error occurred during upload.",
+      error: true,
       message: error.response?.data?.detail || error.message
     };
     console.error("Error uploading file:", error);
   } finally {
-    // This block will run whether the request succeeded or failed
     isLoading.value = false;
+    // Reset the file input so the user can upload the same file again
+    event.target.value = '';
   }
 };
 
+// --- NEW: Function to draw the track on the map ---
+const drawTrack = (trackPoints) => {
+  if (!map.value || !trackPoints || trackPoints.length === 0) {
+    console.error("Map is not initialized or track points are empty.");
+    return;
+  }
+  
+  // 1. Create a polyline from the coordinates
+  const polyline = L.polyline(trackPoints, { 
+    color: 'red',
+    weight: 3 
+  });
 
-// --- onMounted (no changes) ---
+  // 2. Add the polyline to the map
+  trackLayer.value = polyline.addTo(map.value);
+
+  // 3. Fit the map's view to the bounds of the track
+  map.value.fitBounds(polyline.getBounds(), {
+    padding: [50, 50] // Add some padding around the track
+  });
+};
+
+
+// --- UPDATED: onMounted hook ---
 onMounted(() => {
   if (mapContainer.value) {
-    const map = L.map(mapContainer.value).setView([51.505, -0.09], 13);
+    // Store the map instance in our ref
+    map.value = L.map(mapContainer.value).setView([51.505, -0.09], 13);
+    
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
+    }).addTo(map.value);
   }
 });
 </script>
@@ -122,8 +143,6 @@ input[type="file"] { font-family: inherit; font-size: 1rem; }
   border-radius: 8px;
   border: 1px solid #ccc;
 }
-
-/* NEW: Styles for status messages */
 .status-message {
   margin-top: 15px;
   padding: 10px;
@@ -134,16 +153,10 @@ input[type="file"] { font-family: inherit; font-size: 1rem; }
   background-color: #cce5ff;
   border: 1px solid #b8daff;
 }
-.response {
-  background-color: #e9e9e9;
-  border: 1px solid #d6d6d6;
-}
-.response pre {
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  margin: 0;
-  background: #fff;
-  padding: 10px;
-  border-radius: 4px;
+/* NEW: Error message style */
+.error {
+  color: #721c24;
+  background-color: #f8d7da;
+  border: 1px solid #f5c6cb;
 }
 </style>
