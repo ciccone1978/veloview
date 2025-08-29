@@ -1,0 +1,77 @@
+# -----------------------
+# Python & Conda
+# -----------------------
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+venv/
+env/
+.venv/
+ENV/
+
+# Conda (if you don't want to track environment.yml)
+# Remove this line if you DO want to track environment.yml
+# environment.yml
+
+# -----------------------
+# Node.js & Frontend
+# -----------------------
+node_modules/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+.pnpm-debug.log
+dist/
+build/
+
+# Vite
+!.vite
+.vite/*
+
+# -----------------------
+# IDE & Editor
+# -----------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# -----------------------
+# Logs & Databases
+# -----------------------
+*.log
+*.sqlite
+*.db
+
+# -----------------------
+# Static & Uploads (Never commit user data!)
+# -----------------------
+/backend/static/uploads/*
+/backend/static/profiles/*
+!/backend/static/uploads/.gitkeep
+!/backend/static/profiles/.gitkeep
+
+# -----------------------
+# GIS & Data (Optional: exclude heavy files)
+# -----------------------
+/data/dem/*
+!/data/dem/.gitkeep
+/data/raw/*
+!/data/raw/.gitkeep
+
+# -----------------------
+# Environment Variables
+# -----------------------
+.env
+.env.local
+
+# -----------------------
+# Jupyter
+# -----------------------
+*.ipynb_checkpoints
