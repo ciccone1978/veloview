@@ -21,7 +21,7 @@
         <img src="/profile-placeholder.png" alt="Profile" class="profile-pic" />
         <font-awesome-icon :icon="['fas', 'chevron-down']" class="dropdown-arrow" />
       </div>
-      <button class="upload-btn">
+      <button class="upload-btn" @click="emit('open-upload-modal')">
         <font-awesome-icon :icon="['fas', 'plus']" />
       </button>
     </div>
@@ -30,8 +30,9 @@
 
 <script setup>
 import { RouterLink } from 'vue-router';
-// Import the Font Awesome component
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+
+const emit = defineEmits(['open-upload-modal']);
 </script>
 
 <style scoped>

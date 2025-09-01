@@ -1,16 +1,36 @@
 <template>
-  <!-- The new Navbar is now the main header -->
-  <Navbar />
+  <!-- Listen for the custom event from the Navbar -->
+  <Navbar @open-upload-modal="isUploadModalVisible = true" />
 
   <main class="main-content">
-    <RouterView />
+    <!-- Pass the event down to the current view -->
+    <RouterView @upload-successful="onUploadSuccess" />
   </main>
+
+  <!-- Render the modal here and control its visibility -->
+  <UploadModal 
+    :show="isUploadModalVisible" 
+    @close="isUploadModalVisible = false"
+    @upload-successful="onUploadSuccess"
+  />
 </template>
 
 <script setup>
-import { RouterView } from 'vue-router';
-// Import our new component
+import { ref } from 'vue';
+import { RouterView, useRouter } from 'vue-router';
 import Navbar from './components/Navbar.vue';
+import UploadModal from './components/UploadModal.vue';
+
+const isUploadModalVisible = ref(false);
+const router = useRouter();
+
+// This function will be called when the modal emits a success event
+const onUploadSuccess = (newTrack) => {
+  isUploadModalVisible.value = false;
+  // Navigate to the map view and pass the new track ID as a query param
+  // This is a robust way to signal to the MapView that it needs to load a new track.
+  router.push({ path: '/', query: { newTrackId: newTrack.id } });
+};
 </script>
 
 <style>
